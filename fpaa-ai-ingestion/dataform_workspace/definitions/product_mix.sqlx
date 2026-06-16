@@ -1,0 +1,34 @@
+config {
+  type: "view",
+  schema: "fpaa_ai_dataset",
+  name: "Product_Mix_Analysis",
+  description: "Product level performance analysis comparing Menu Price vs Effective Price (Discount Impact)"
+}
+
+-- ================================================================
+-- BQ VIEWS Product_Mix_Analysis
+-- grouping every sale by product to see bcg matrix and analyze product portfolios
+-- ================================================================
+
+-- == Product_Mix_Analysis: Create View ==
+SELECT 
+    DATE_TRUNC(DATE(timestamp), MONTH) as Month,
+    location as Location,
+    product_sku as product_sku,
+
+    -- FIX: Don't group product description. Just pick one name to represent the SKU.
+    -- This prevents duplicate rows if one SKU has slightly different descriptions (e.g., typos).
+    ANY_VALUE(product_description) as product_description,
+    
+    -- Volume
+    SUM(quantity) as Quantity_Sold,
+    
+    -- Financials
+    SUM(subtotal) as Revenue_Generated, -- Financial weight of product (High Revenue items)
+    
+    -- Pricing Comparison
+    AVG(unit_price) as Menu_Price,  -- What it SHOULD cost (List Price)
+    SAFE_DIVIDE(SUM(subtotal), SUM(quantity)) as Avg_Effective_Price -- What customer ACTUALLY paid (after discounts)
+    
+FROM ${ref("POS")}
+GROUP BY 1, 2, 3

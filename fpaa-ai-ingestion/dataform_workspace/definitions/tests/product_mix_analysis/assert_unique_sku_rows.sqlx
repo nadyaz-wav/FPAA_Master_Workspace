@@ -1,0 +1,15 @@
+config {
+  type: "assertion",
+  tags: ["product_mix_checks"],
+  description: "Ensures one row per product, per location, per month (no duplicates)"
+}
+
+-- uniqueness check (one row per product, per location, per month - no duplicates) 
+SELECT 
+    Month, 
+    Location, 
+    product_sku, 
+    COUNT(*) as duplicates
+FROM ${ref("Product_Mix_Analysis")}
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1

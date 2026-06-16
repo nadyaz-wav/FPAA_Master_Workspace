@@ -1,0 +1,14 @@
+# requirements.txt
+functions-framework==3.*
+google-cloud-storage
+google-cloud-bigquery
+pandas
+gcsfs
+google-genai
+instructor
+pydantic
+jsonref
+cloudevents
+db-dtypes
+pandas-gbq>=0.26.1
+tabulate

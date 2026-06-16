@@ -1,0 +1,13 @@
+config {
+  type: "assertion",
+  tags: ["master_pnl_checks"],
+  description: "Ensures there are no duplications"
+}
+
+SELECT 
+    Month, 
+    Location, 
+    COUNT(*) as record_count
+FROM ${ref("Master_PnL_Summary")}
+GROUP BY 1, 2
+HAVING COUNT(*) > 1

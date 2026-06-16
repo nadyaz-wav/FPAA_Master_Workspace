@@ -1,0 +1,10 @@
+config {
+  type: "assertion",
+  tags: ["budget_variance_check"],
+  description: "Ensures no rows in Budget Variance have a NULL Month"
+}
+
+-- look for rows where month is null
+SELECT *
+FROM ${ref("Budget_Variance_Detail")}
+WHERE Month IS NULL

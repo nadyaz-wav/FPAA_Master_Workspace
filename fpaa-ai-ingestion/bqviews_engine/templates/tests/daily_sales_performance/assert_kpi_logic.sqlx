@@ -1,0 +1,12 @@
+-- add tag for one click testing
+config {{
+  type: "assertion",
+  tags: ["daily_sales_checks"],
+  description: "KPI Logic check"
+}}
+
+-- (No UPT<1 or AOV<0)
+SELECT *
+FROM ${{ref("Daily_Sales_Performance")}}
+WHERE Units_Per_Transaction < 1 
+OR Avg_Ticket_Size < 0

@@ -1,0 +1,32 @@
+config {{
+  type: "assertion",
+  tags: ["daily_sales_checks"],
+  description: "Ensures cross-view data consistency (Sum of the Daily = sum of monthly) for all months"
+}}
+
+WITH daily_rolled_up AS (
+    -- Roll up daily sales into monthly buckets
+    SELECT 
+        DATE_TRUNC(Sales_Date, MONTH) as Month_Period,
+        SUM(Total_Revenue) as Daily_Sum
+    FROM ${{ref("Daily_Sales_Performance")}}
+    GROUP BY 1
+),
+pnl_monthly AS (
+    -- Grab the monthly revenue from the Master PnL
+    SELECT 
+        Month as Month_Period,
+        SUM(Revenue) as PnL_Sum
+    FROM ${{ref("Master_PnL_Summary")}}
+    GROUP BY 1
+)
+
+-- Join them together and find any months where the math doesn't match
+SELECT 
+    d.Month_Period,
+    d.Daily_Sum,
+    p.PnL_Sum,
+    ABS(d.Daily_Sum - COALESCE(p.PnL_Sum, 0)) as Difference
+FROM daily_rolled_up d
+LEFT JOIN pnl_monthly p ON d.Month_Period = p.Month_Period
+WHERE ABS(d.Daily_Sum - COALESCE(p.PnL_Sum, 0)) > 0.01

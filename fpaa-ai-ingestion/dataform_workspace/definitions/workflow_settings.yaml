@@ -1,0 +1,3 @@
+defaultProject: "strong-kit-475107-k1"
+defaultDataset: "fpaa_ai_dataset"
+defaultLocation: "asia-southeast1" # BigQuery region 

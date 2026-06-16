@@ -1,0 +1,20 @@
+config {
+  type: "assertion",
+  tags: ["product_mix_checks"],
+  description: "Ensures Product Mix view total revenue matches raw POS revenue"
+}
+
+-- accuracy check (total revenue in view = total revenue in POS, variance = 0)
+WITH check_data AS (
+    SELECT 
+        'Revenue Check' as Metric,
+        (SELECT SUM(subtotal) FROM ${ref("POS")}) as Raw_Source,
+        (SELECT SUM(Revenue_Generated) FROM ${ref("Product_Mix_Analysis")}) as View_Total,
+        
+        -- Variance Calculation
+        (SELECT SUM(subtotal) FROM ${ref("POS")}) - 
+        (SELECT SUM(Revenue_Generated) FROM ${ref("Product_Mix_Analysis")}) as Variance
+)
+
+SELECT * FROM check_data
+WHERE ABS(Variance) > 0.01

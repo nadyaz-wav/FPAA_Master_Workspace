@@ -1,0 +1,30 @@
+config {
+  type: "assertion",
+  tags: ["budget_variance_check"],
+  description: "Ensures Budget Variance view totals match Expenses and Forecast raw tables"
+}
+
+-- No dropped rows actuals vs forecast (difference = 0) 
+WITH check_data AS (
+    -- 1. Actuals Check
+    SELECT 
+        'Actuals Check' as Type,
+        (SELECT SUM(expense_amount) FROM ${ref("Expenses")}) as Source_Total,
+        (SELECT SUM(Actual_Amount) FROM ${ref("Budget_Variance_Detail")}) as View_Total,
+        (SELECT SUM(expense_amount) FROM ${ref("Expenses")}) - 
+        (SELECT SUM(Actual_Amount) FROM ${ref("Budget_Variance_Detail")}) as Difference
+
+    UNION ALL
+
+    -- 2. Forecast Check
+    SELECT 
+        'Forecast Check' as Type,
+        (SELECT SUM(forecast_amount) FROM ${ref("Forecast")}) as Source_Total,
+        (SELECT SUM(Forecast_Amount) FROM ${ref("Budget_Variance_Detail")}) as View_Total,
+        (SELECT SUM(forecast_amount) FROM ${ref("Forecast")}) - 
+        (SELECT SUM(Forecast_Amount) FROM ${ref("Budget_Variance_Detail")}) as Difference
+)
+
+-- Only return rows if there is a discrepancy
+SELECT * FROM check_data
+WHERE ABS(Difference) > 0.01

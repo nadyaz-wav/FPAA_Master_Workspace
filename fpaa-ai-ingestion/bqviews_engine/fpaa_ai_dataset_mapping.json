@@ -1,0 +1,27 @@
+
+{
+  "pos_table": "POS",
+  "pos_date": "timestamp",
+  "pos_location": "location",
+  "pos_revenue": "subtotal",
+  "pos_quantity": "quantity",
+  "pos_discount": "discount",
+  "pos_transaction_id": "transaction_id",
+  "pos_product_sku": "product_sku",
+  "pos_product_desc": "product_description",
+  "pos_unit_price": "unit_price",
+  
+  "expenses_table": "Expenses",
+  "exp_date": "expense_date",
+  "exp_location": "location",
+  "exp_amount": "expense_amount",
+  "exp_finance_line": "finance_line",
+  "exp_subtype": "finance_line_subtype",
+  
+  "forecast_table": "Forecast",
+  "fcst_date": "forecast_date",
+  "fcst_location": "location",
+  "fcst_amount": "forecast_amount",
+  "fcst_finance_line": "finance_line",
+  "fcst_subtype": "finance_line_subtype"
+}

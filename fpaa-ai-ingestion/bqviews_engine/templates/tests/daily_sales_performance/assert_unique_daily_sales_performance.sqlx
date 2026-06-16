@@ -1,0 +1,15 @@
+-- add tag for one click testing
+config {{
+  type: "assertion",
+  tags: ["daily_sales_checks"] ,
+  description: "Ensures there are no duplicate rows"
+}}
+
+-- uniqueness check (no duplicate rows for same store and same day = no double revenue) 
+SELECT 
+    Sales_Date, 
+    Location, 
+    COUNT(*) as duplicate_count
+FROM ${{ref("Daily_Sales_Performance")}}
+GROUP BY 1, 2
+HAVING COUNT(*) > 1

@@ -1,0 +1,28 @@
+config {
+  type: "assertion",
+  tags: ["master_pnl_checks"],
+  description: "Ensures PnL View totals match Raw Table totals exactly"
+}
+
+-- Variance check: use a CTE to calculate the numbers first
+WITH check_data AS (
+    SELECT 
+        'Revenue Check' as Check_Type,
+        (SELECT SUM(subtotal) FROM ${ref("POS")}) as Source_Total,
+        (SELECT SUM(Revenue) FROM ${ref("Master_PnL_Summary")}) as View_Total,
+        (SELECT SUM(subtotal) FROM ${ref("POS")}) - 
+        (SELECT SUM(Revenue) FROM ${ref("Master_PnL_Summary")}) as Variance
+    
+    UNION ALL
+    
+    SELECT 
+        'Expense Check' as Check_Type,
+        (SELECT SUM(expense_amount) FROM ${ref("Expenses")}) as Source_Total,
+        (SELECT SUM(COGS_Actual + OPEX_Actual) FROM ${ref("Master_PnL_Summary")}) as View_Total,
+        (SELECT SUM(expense_amount) FROM ${ref("Expenses")}) - 
+        (SELECT SUM(COGS_Actual + OPEX_Actual) FROM ${ref("Master_PnL_Summary")}) as Variance
+)
+
+-- The Logic: Only show me the rows where the Math Failed
+SELECT * FROM check_data
+WHERE ABS(Variance) > 0.01

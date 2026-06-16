@@ -1,0 +1,13 @@
+config {
+  type: "assertion",
+  tags: ["budget_variance_check"],
+  description: "Validates that Variance Amount equals Actuals minus Forecast"
+}
+
+-- Math validation for variance_amount (checks if math is wrong/subtraction is done correctly = result should be empty)
+SELECT *
+FROM ${ref("Budget_Variance_Detail")}
+WHERE 
+    -- Fail if the math doesn't add up (allowing for tiny rounding errors)
+    ABS(Variance_Amount - (Actual_Amount - Forecast_Amount)) > 0.01
+

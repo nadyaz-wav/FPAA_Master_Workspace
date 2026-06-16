@@ -1,0 +1,40 @@
+config {{
+  type: "view",
+  schema: "{dataset_id}",
+  name: "Budget_Variance_Detail",
+  description: "Detailed variance analysis comparing Actual Expenses vs Forecast."
+}}
+
+WITH actuals AS (
+    SELECT 
+        DATE_TRUNC({exp_date}, MONTH) as month_period,
+        {exp_location} as location,
+        {exp_finance_line} as finance_line,
+        {exp_subtype} as finance_line_subtype,
+        SUM({exp_amount}) as actual_amount
+    FROM ${{ref("{expenses_table}")}}
+    GROUP BY 1, 2, 3, 4
+),
+budgets AS (
+    SELECT 
+        DATE_TRUNC({fcst_date}, MONTH) as month_period,
+        {fcst_location} as location,
+        {fcst_finance_line} as finance_line,
+        {fcst_subtype} as finance_line_subtype,
+        SUM({fcst_amount}) as forecast_amount
+    FROM ${{ref("{forecast_table}")}}
+    GROUP BY 1, 2, 3, 4
+)
+SELECT 
+    COALESCE(e.month_period, f.month_period) as Month,
+    COALESCE(e.location, f.location) as Location,
+    COALESCE(e.finance_line, f.finance_line) as Finance_Line,
+    COALESCE(e.finance_line_subtype, f.finance_line_subtype) as Subtype,
+    COALESCE(e.actual_amount, 0) as Actual_Amount,
+    COALESCE(f.forecast_amount, 0) as Forecast_Amount,
+    (COALESCE(e.actual_amount, 0) - COALESCE(f.forecast_amount, 0)) as Variance_Amount
+FROM actuals e
+FULL OUTER JOIN budgets f
+    ON e.month_period = f.month_period 
+    AND e.location = f.location 
+    AND e.finance_line = f.finance_line

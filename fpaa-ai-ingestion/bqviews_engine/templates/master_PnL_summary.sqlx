@@ -1,0 +1,97 @@
+config {{
+  type: "view",
+  schema: "{dataset_id}", 
+  name: "Master_PnL_Summary",
+  description: "Master summary table combining POS, Expenses, Forecast table for profit and loss calculations"
+}}
+
+-- ================================================================
+-- MASTER P&L SUMMARY
+-- Combines Revenue (POS), Actual Costs (Expenses), and Budget (Forecast)
+-- ================================================================
+
+WITH 
+-- 1. Get Monthly Revenue from POS
+pos_agg AS (
+    SELECT 
+        DATE_TRUNC(DATE({pos_date}), MONTH) as month,
+        {pos_location} as location,
+        SUM({pos_revenue}) as revenue
+    FROM ${{ref("{pos_table}")}}
+    GROUP BY 1, 2
+),
+
+-- 2. Get Monthly Expenses (Split by COGS vs OPEX)
+exp_agg AS (
+    SELECT 
+        DATE_TRUNC({exp_date}, MONTH) as month,
+        {exp_location} as location,
+        SUM({exp_amount}) as total_expense_act,
+        
+        -- COGS
+        SUM(CASE 
+            WHEN {exp_finance_line} = 'COGS' THEN {exp_amount} 
+            ELSE 0 
+        END) as cogs_act,
+        
+        -- OPEX (Safe Logic: Captures everything that isn't COGS)
+        SUM(CASE 
+            WHEN {exp_finance_line} != 'COGS' THEN {exp_amount} 
+            ELSE 0 
+        END) as opex_act
+        
+    FROM ${{ref("{expenses_table}")}}
+    GROUP BY 1, 2
+),
+
+-- 3. Get Monthly Forecasts
+fcst_agg AS (
+    SELECT 
+        DATE_TRUNC({fcst_date}, MONTH) as month,
+        {fcst_location} as location,
+        SUM({fcst_amount}) as total_expense_fcst,
+        
+        SUM(CASE 
+            WHEN {fcst_finance_line} = 'COGS' THEN {fcst_amount} 
+            ELSE 0 
+        END) as cogs_fcst,
+        
+        SUM(CASE 
+            WHEN {fcst_finance_line} != 'COGS' THEN {fcst_amount} 
+            ELSE 0 
+        END) as opex_fcst
+        
+    FROM ${{ref("{forecast_table}")}}
+    GROUP BY 1, 2
+)
+
+-- 4. Combine Everything (Three-Way Full Outer Join)
+SELECT 
+    -- Coalesce ensures we get the Month/Location if it exists in ANY of the 3 tables
+    COALESCE(p.month, e.month, f.month) as Month,
+    COALESCE(p.location, e.location, f.location) as Location,
+
+    -- Metrics
+    COALESCE(p.revenue, 0) as Revenue,
+    COALESCE(e.cogs_act, 0) as COGS_Actual,
+    COALESCE(e.opex_act, 0) as OPEX_Actual,
+    
+    -- Profit Formulas
+    (COALESCE(p.revenue, 0) - COALESCE(e.cogs_act, 0)) as Gross_Profit,
+    (COALESCE(p.revenue, 0) - COALESCE(e.cogs_act, 0) - COALESCE(e.opex_act, 0)) as Operating_Profit,
+    (COALESCE(p.revenue, 0) - COALESCE(e.total_expense_act, 0)) as Net_Profit,
+
+    -- Variances (Actual - Forecast)
+    -- Note: Usually Expense Variance is (Budget - Actual) so positive means "Under Budget"
+    -- But (Actual - Forecast) is fine if you interpret positive as "Over Budget"
+    (COALESCE(e.cogs_act, 0) - COALESCE(f.cogs_fcst, 0)) as COGS_Variance,
+    (COALESCE(e.opex_act, 0) - COALESCE(f.opex_fcst, 0)) as OPEX_Variance
+
+FROM pos_agg p
+FULL OUTER JOIN exp_agg e 
+    ON p.month = e.month 
+    AND p.location = e.location
+-- Critical: Join Forecast to the combined result of POS/Expenses
+FULL OUTER JOIN fcst_agg f 
+    ON COALESCE(p.month, e.month) = f.month 
+    AND COALESCE(p.location, e.location) = f.location

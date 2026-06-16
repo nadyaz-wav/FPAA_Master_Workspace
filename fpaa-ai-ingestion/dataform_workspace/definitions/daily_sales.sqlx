@@ -1,0 +1,31 @@
+-- ================================================================
+-- BQ VIEWS POS_Daily_Sales_Performance 
+-- ================================================================
+
+config {
+  type: "view",
+  schema: "fpaa_ai_dataset", 
+  name: "Daily_Sales_Performance",
+  description: "Daily sales metrics aggregated from POS data"
+}
+
+-- == POS_Daily_Sales_Performance: Create View ==
+SELECT 
+    DATE(timestamp) as Sales_Date,
+    FORMAT_DATE('%A', DATE(timestamp)) as Day_Name,
+    location as Location,
+    
+    -- Volume Metrics
+    COUNT(DISTINCT transaction_id) as Transaction_Count, 
+    SUM(quantity) as Items_Sold, 
+    
+    -- Financial Metrics
+    SUM(subtotal) as Total_Revenue,
+    SUM(discount) as Total_Discounts,
+    
+    -- KPIs 
+    SAFE_DIVIDE(SUM(subtotal), COUNT(DISTINCT transaction_id)) as Avg_Ticket_Size,
+    SAFE_DIVIDE(SUM(quantity), COUNT(DISTINCT transaction_id)) as Units_Per_Transaction
+
+FROM ${ref("POS")}
+GROUP BY 1, 2, 3

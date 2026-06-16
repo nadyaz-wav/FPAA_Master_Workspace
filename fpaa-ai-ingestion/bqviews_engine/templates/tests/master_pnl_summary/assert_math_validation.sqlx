@@ -1,0 +1,15 @@
+config {{
+  type: "assertion",
+  tags: ["master_pnl_checks"],
+  description: "Ensures Net Profit math is correct (Revenue - COGS - OPEX)"
+}}
+
+-- check math validation (net_profit = revenue - cogs- opex)
+SELECT 
+    Month,
+    Location,
+    Net_Profit,
+    (Revenue - COGS_Actual - OPEX_Actual) as Calculated_Net_Profit,
+    (Net_Profit - (Revenue - COGS_Actual - OPEX_Actual)) as Error_Diff
+FROM ${{ref("Master_PnL_Summary")}}
+WHERE ABS(Net_Profit - (Revenue - COGS_Actual - OPEX_Actual)) > 0.01
